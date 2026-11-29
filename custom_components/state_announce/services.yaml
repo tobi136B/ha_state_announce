@@ -67,6 +67,7 @@ announce:
         select:
           options:
             - equal
+            - any
             - not_equal
             - above
             - below
@@ -103,6 +104,15 @@ announce:
                 - name
                 - name_without_area
               translation_key: name_source
+        unit_mode:
+          default: symbol
+          selector:
+            select:
+              options:
+                - symbol
+                - words
+                - none
+              translation_key: unit_mode
         tts_engine:
           selector:
             entity:

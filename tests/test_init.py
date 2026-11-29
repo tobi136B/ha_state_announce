@@ -236,3 +236,28 @@ async def test_speaker_without_engine(
             },
             blocking=True,
         )
+
+
+async def test_translated_state_value(
+    hass: HomeAssistant, setup: list[ServiceCall]
+) -> None:
+    """Zustände ohne Zahl werden übersetzt vorgelesen."""
+    hass.states.async_set(
+        "binary_sensor.fenster",
+        "on",
+        {"friendly_name": "Bad", "device_class": "window"},
+    )
+    response = await hass.services.async_call(
+        DOMAIN,
+        "announce",
+        {
+            "entities": ["binary_sensor.fenster"],
+            "comparison": "any",
+            "message_many": "{liste}",
+            "targets": ["notify.mobile_app_iphone"],
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert response["values"] == ["Geöffnet"]
+    assert response["message"] == "Bad Geöffnet"

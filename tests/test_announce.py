@@ -28,8 +28,11 @@ def test_join_names() -> None:
 
 def test_fill_placeholders() -> None:
     """Deutsche und englische Platzhalter werden ersetzt."""
-    assert fill_placeholders("{namen} ({anzahl})", "A und B", 2) == "A und B (2)"
-    assert fill_placeholders("{names} ({count})", "A and B", 2) == "A and B (2)"
+    assert fill_placeholders("{namen} ({anzahl})", 2, "A und B") == "A und B (2)"
+    assert fill_placeholders("{names} ({count})", 2, "A and B") == "A and B (2)"
+    assert fill_placeholders(
+        "{werte}, {liste}", 1, "Bad", "19,7 °C", "Bad 19,7 °C"
+    ) == ("19,7 °C, Bad 19,7 °C")
 
 
 async def test_evaluate_and_messages(hass: HomeAssistant) -> None:
@@ -181,3 +184,53 @@ def test_state_matches() -> None:
     assert state_matches("21,5", "20", "above")
     assert not state_matches("unknown", "20", "below")
     assert not state_matches("25", "20", "below")
+
+
+async def test_values(hass: HomeAssistant) -> None:
+    """Werte mit Einheit, Genauigkeit, Komma und ausgeschriebener Einheit."""
+    hass.config.language = "de"
+    registry = er.async_get(hass)
+    entry = registry.async_get_or_create("sensor", "test", "temp")
+    registry.async_update_entity_options(
+        entry.entity_id, "sensor", {"display_precision": 1}
+    )
+    hass.states.async_set(
+        entry.entity_id,
+        "19.66",
+        {"friendly_name": "Bad", "unit_of_measurement": "°C"},
+    )
+    hass.states.async_set(
+        "sensor.spannung",
+        "233",
+        {"friendly_name": "Steckdose", "unit_of_measurement": "V"},
+    )
+    ids = [entry.entity_id, "sensor.spannung"]
+
+    result = evaluate(hass, ids, "", "name", "any")
+    assert result.values == ["19,7 °C", "233 V"]
+    message = build_message(
+        hass, result, "{namen}: {werte}", "Aktuell: {liste}", None, False, None
+    )
+    assert message == "Aktuell: Bad 19,7 °C und Steckdose 233 V"
+
+    result = evaluate(hass, ids, "", "name", "any", "words")
+    assert result.values == ["19,7 Grad Celsius", "233 Volt"]
+    result = evaluate(hass, ids, "", "name", "any", "none")
+    assert result.values == ["19,7", "233"]
+
+    # Nur unter 20: der Wert wird mit angesagt
+    result = evaluate(hass, ids, "20", "name", "below")
+    message = build_message(
+        hass, result, "Im {namen} hat es {werte}.", "{liste}", None, False, None
+    )
+    assert message == "Im Bad hat es 19,7 °C."
+
+
+async def test_values_english(hass: HomeAssistant) -> None:
+    """Englisch nutzt den Punkt als Dezimaltrenner."""
+    hass.config.language = "en"
+    hass.states.async_set(
+        "sensor.power", "5.25", {"friendly_name": "Plug", "unit_of_measurement": "A"}
+    )
+    result = evaluate(hass, ["sensor.power"], "", "name", "any", "words")
+    assert result.values == ["5.25 amps"]

@@ -94,9 +94,17 @@
     "comparison": {
       "options": {
         "equal": "ist gleich",
+        "any": "beliebig (Wert immer ansagen)",
         "not_equal": "ist nicht gleich",
         "above": "größer als",
         "below": "kleiner als"
+      }
+    },
+    "unit_mode": {
+      "options": {
+        "symbol": "Symbol (19,7 °C)",
+        "words": "Ausgeschrieben (19,7 Grad Celsius)",
+        "none": "Ohne Einheit (19,7)"
       }
     }
   },
@@ -127,7 +135,7 @@
         },
         "comparison": {
           "name": "Vergleich",
-          "description": "Wie der Zustand verglichen wird. Größer und kleiner gelten nur für Zahlen, z. B. Batterie unter 20."
+          "description": "Wie der Zustand verglichen wird. Beliebig nimmt jede Entität, die erreichbar ist, z. B. um einen Wert vorzulesen. Größer und kleiner gelten nur für Zahlen."
         },
         "message_one": {
           "name": "Nachricht bei einem Treffer",
@@ -135,7 +143,7 @@
         },
         "message_many": {
           "name": "Nachricht bei mehreren Treffern",
-          "description": "Platzhalter: namen und anzahl in geschweiften Klammern."
+          "description": "Platzhalter in geschweiften Klammern: namen, werte, liste (Name und Wert) und anzahl."
         },
         "message_none": {
           "name": "Nachricht ohne Treffer",
@@ -148,6 +156,10 @@
         "name_source": {
           "name": "Namensquelle",
           "description": "Herkunft der Namen in der Nachricht."
+        },
+        "unit_mode": {
+          "name": "Einheit",
+          "description": "Wie Einheiten im Platzhalter werte und liste geschrieben werden. Ausgeschrieben klingt bei Sprachausgabe natürlicher."
         },
         "tts_engine": {
           "name": "Sprachausgabe Engine",

@@ -17,6 +17,7 @@ ATTR_DEVICE_CLASSES: Final = "device_classes"
 ATTR_DOMAINS: Final = "domains"
 ATTR_STATE: Final = "state"
 ATTR_COMPARISON: Final = "comparison"
+ATTR_UNIT_MODE: Final = "unit_mode"
 ATTR_NAME_SOURCE: Final = "name_source"
 ATTR_MESSAGE_ONE: Final = "message_one"
 ATTR_MESSAGE_MANY: Final = "message_many"
@@ -67,12 +68,14 @@ DOMAIN_OPTIONS: Final = [
 ]
 
 # Vergleich des Zustands
+COMPARISON_ANY: Final = "any"
 COMPARISON_EQUAL: Final = "equal"
 COMPARISON_NOT_EQUAL: Final = "not_equal"
 COMPARISON_ABOVE: Final = "above"
 COMPARISON_BELOW: Final = "below"
 COMPARISONS: Final = [
     COMPARISON_EQUAL,
+    COMPARISON_ANY,
     COMPARISON_NOT_EQUAL,
     COMPARISON_ABOVE,
     COMPARISON_BELOW,
@@ -96,6 +99,103 @@ ALEXA_TYPES: Final = [ALEXA_TYPE_TTS, ALEXA_TYPE_ANNOUNCE]
 # Platzhalter im Satz (deutsch und englisch erlaubt)
 PLACEHOLDERS_NAMES: Final = ("{namen}", "{names}")
 PLACEHOLDERS_COUNT: Final = ("{anzahl}", "{count}")
+PLACEHOLDERS_VALUES: Final = ("{werte}", "{values}")
+PLACEHOLDERS_LIST: Final = ("{liste}", "{list}")
+
+# Darstellung der Einheit
+UNIT_SYMBOL: Final = "symbol"
+UNIT_ALL_WORDS: Final = "words"
+UNIT_NONE: Final = "none"
+UNIT_MODES: Final = [UNIT_SYMBOL, UNIT_ALL_WORDS, UNIT_NONE]
+
+# Ausgeschriebene Einheiten für die Sprachausgabe
+UNIT_WORDS: Final[dict[str, dict[str, str]]] = {
+    "de": {
+        "°C": "Grad Celsius",
+        "°F": "Grad Fahrenheit",
+        "K": "Kelvin",
+        "%": "Prozent",
+        "V": "Volt",
+        "mV": "Millivolt",
+        "A": "Ampere",
+        "mA": "Milliampere",
+        "W": "Watt",
+        "kW": "Kilowatt",
+        "Wh": "Wattstunden",
+        "kWh": "Kilowattstunden",
+        "VA": "Voltampere",
+        "Hz": "Hertz",
+        "lx": "Lux",
+        "ppm": "ppm",
+        "µg/m³": "Mikrogramm pro Kubikmeter",
+        "hPa": "Hektopascal",
+        "mbar": "Millibar",
+        "bar": "bar",
+        "km/h": "Kilometer pro Stunde",
+        "m/s": "Meter pro Sekunde",
+        "mm": "Millimeter",
+        "cm": "Zentimeter",
+        "m": "Meter",
+        "km": "Kilometer",
+        "L": "Liter",
+        "m³": "Kubikmeter",
+        "g": "Gramm",
+        "kg": "Kilogramm",
+        "s": "Sekunden",
+        "min": "Minuten",
+        "h": "Stunden",
+        "d": "Tage",
+        "dB": "Dezibel",
+        "dBm": "dBm",
+        "€": "Euro",
+        "EUR": "Euro",
+    },
+    "en": {
+        "°C": "degrees Celsius",
+        "°F": "degrees Fahrenheit",
+        "K": "kelvin",
+        "%": "percent",
+        "V": "volts",
+        "mV": "millivolts",
+        "A": "amps",
+        "mA": "milliamps",
+        "W": "watts",
+        "kW": "kilowatts",
+        "Wh": "watt hours",
+        "kWh": "kilowatt hours",
+        "VA": "volt amperes",
+        "Hz": "hertz",
+        "lx": "lux",
+        "ppm": "ppm",
+        "µg/m³": "micrograms per cubic meter",
+        "hPa": "hectopascals",
+        "mbar": "millibars",
+        "bar": "bar",
+        "km/h": "kilometers per hour",
+        "m/s": "meters per second",
+        "mph": "miles per hour",
+        "mm": "millimeters",
+        "cm": "centimeters",
+        "m": "meters",
+        "km": "kilometers",
+        "L": "liters",
+        "m³": "cubic meters",
+        "g": "grams",
+        "kg": "kilograms",
+        "s": "seconds",
+        "min": "minutes",
+        "h": "hours",
+        "d": "days",
+        "dB": "decibels",
+        "dBm": "dBm",
+        "€": "euros",
+        "EUR": "euros",
+        "$": "dollars",
+        "USD": "dollars",
+        "£": "pounds",
+        "GBP": "pounds",
+    },
+}
 
 # Dienste der Domain notify, die nicht als Ziel angeboten werden.
 # send_message wird intern für Benachrichtigungs Entitäten genutzt,

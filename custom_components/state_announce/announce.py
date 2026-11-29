@@ -1,4 +1,4 @@
-"""Logik der Zustandsansage: Zustände prüfen, Namen ermitteln, Satz bauen.
+"""Logik der Zustandsansage: Zustände prüfen, Namen und Werte ermitteln, Satz bauen.
 
 Die Funktionen hier senden nichts. Sie liefern nur das Ergebnis,
 damit sie sich einfach testen lassen.
@@ -26,6 +26,7 @@ from homeassistant.helpers.target import async_extract_referenced_entity_ids
 
 from .const import (
     COMPARISON_ABOVE,
+    COMPARISON_ANY,
     COMPARISON_BELOW,
     COMPARISON_EQUAL,
     COMPARISON_NOT_EQUAL,
@@ -34,8 +35,12 @@ from .const import (
     NAME_SOURCE_ALIAS,
     NAME_SOURCE_NAME_WITHOUT_AREA,
     PLACEHOLDERS_COUNT,
+    PLACEHOLDERS_LIST,
     PLACEHOLDERS_NAMES,
+    PLACEHOLDERS_VALUES,
+    UNIT_SYMBOL,
 )
+from .values import format_value
 
 # Zustände, die als "nicht erreichbar" gelten
 UNAVAILABLE_STATES = {STATE_UNAVAILABLE, STATE_UNKNOWN}
@@ -46,6 +51,7 @@ class AnnounceResult:
     """Ergebnis einer Auswertung."""
 
     names: list[str] = field(default_factory=list)
+    values: list[str] = field(default_factory=list)
     unavailable: list[str] = field(default_factory=list)
     message: str | None = None
 
@@ -75,12 +81,22 @@ def join_names(names: list[str], and_word: str) -> str:
     return f"{', '.join(names[:-1])} {and_word} {names[-1]}"
 
 
-def fill_placeholders(text: str, names_text: str, count: int) -> str:
+def fill_placeholders(
+    text: str,
+    count: int,
+    names_text: str,
+    values_text: str = "",
+    list_text: str = "",
+) -> str:
     """Platzhalter im Satz ersetzen. Bewusst einfaches Ersetzen, kein Template."""
-    for placeholder in PLACEHOLDERS_NAMES:
-        text = text.replace(placeholder, names_text)
-    for placeholder in PLACEHOLDERS_COUNT:
-        text = text.replace(placeholder, str(count))
+    for placeholders, value in (
+        (PLACEHOLDERS_NAMES, names_text),
+        (PLACEHOLDERS_VALUES, values_text),
+        (PLACEHOLDERS_LIST, list_text),
+        (PLACEHOLDERS_COUNT, str(count)),
+    ):
+        for placeholder in placeholders:
+            text = text.replace(placeholder, value)
     return text.strip()
 
 
@@ -222,7 +238,10 @@ def state_matches(current: str, wanted: str, comparison: str) -> bool:
     """Einen Zustand mit dem gesuchten Wert vergleichen.
 
     Bei "größer" und "kleiner" zählen nur Zustände, die eine Zahl sind.
+    "Beliebig" trifft immer zu, damit lassen sich Werte einfach vorlesen.
     """
+    if comparison == COMPARISON_ANY:
+        return True
     if comparison in (COMPARISON_ABOVE, COMPARISON_BELOW):
         value, limit = _to_number(current), _to_number(wanted)
         if value is None or limit is None:
@@ -238,6 +257,8 @@ def evaluate(
     wanted_state: str,
     name_source: str,
     comparison: str = COMPARISON_EQUAL,
+    unit_mode: str = UNIT_SYMBOL,
+    translations: dict[str, str] | None = None,
 ) -> AnnounceResult:
     """Entitäten prüfen und Treffer sowie nicht erreichbare sammeln.
 
@@ -251,6 +272,7 @@ def evaluate(
             continue
         if state_matches(state.state, wanted_state, comparison):
             result.names.append(resolve_name(hass, entity_id, name_source))
+            result.values.append(format_value(hass, state, unit_mode, translations))
     return result
 
 
@@ -278,9 +300,17 @@ def build_message(
         template = message_many
 
     if template:
+        items = [
+            f"{name} {value}" if value else name
+            for name, value in zip(result.names, result.values, strict=False)
+        ]
         parts.append(
             fill_placeholders(
-                template, join_names(result.names, texts["and"]), result.count
+                template,
+                result.count,
+                join_names(result.names, texts["and"]),
+                join_names(result.values, texts["and"]),
+                join_names(items, texts["and"]),
             )
         )
 
@@ -288,8 +318,8 @@ def build_message(
         parts.append(
             fill_placeholders(
                 message_unavailable or texts["unavailable"],
-                join_names(result.unavailable, texts["and"]),
                 len(result.unavailable),
+                join_names(result.unavailable, texts["and"]),
             )
         )
 

@@ -47,6 +47,7 @@ from .const import (
     ATTR_TARGETS,
     ATTR_TITLE,
     ATTR_TTS_ENGINE,
+    ATTR_UNIT_MODE,
     COMPARISON_EQUAL,
     COMPARISONS,
     DATA_BASE_DESCRIPTION,
@@ -55,6 +56,8 @@ from .const import (
     NAME_SOURCE_ALIAS,
     NAME_SOURCES,
     SERVICE_ANNOUNCE,
+    UNIT_MODES,
+    UNIT_SYMBOL,
 )
 from .targets import (
     build_target_options,
@@ -62,6 +65,7 @@ from .targets import (
     resolve_tts_engine,
     send_to_targets,
 )
+from .values import async_load_translations
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -95,6 +99,7 @@ SERVICE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_TITLE): cv.string,
         vol.Optional(ATTR_ALEXA_TYPE, default=ALEXA_TYPE_TTS): vol.In(ALEXA_TYPES),
         vol.Optional(ATTR_TTS_ENGINE): cv.entity_id,
+        vol.Optional(ATTR_UNIT_MODE, default=UNIT_SYMBOL): vol.In(UNIT_MODES),
     }
 )
 
@@ -128,12 +133,15 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             call.data[ATTR_DOMAINS],
             call.data[ATTR_NAME_SOURCE],
         )
+        translations = await async_load_translations(hass, entity_ids)
         result = evaluate(
             hass,
             entity_ids,
             call.data[ATTR_STATE],
             call.data[ATTR_NAME_SOURCE],
             call.data[ATTR_COMPARISON],
+            call.data[ATTR_UNIT_MODE],
+            translations,
         )
         result.message = build_message(
             hass,
@@ -161,6 +169,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             return None
         return {
             "names": result.names,
+            "values": result.values,
             "count": result.count,
             "unavailable": result.unavailable,
             "message": result.message,

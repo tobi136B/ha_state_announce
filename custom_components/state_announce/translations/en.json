@@ -94,9 +94,17 @@
     "comparison": {
       "options": {
         "equal": "is equal to",
+        "any": "any (always announce the value)",
         "not_equal": "is not equal to",
         "above": "is above",
         "below": "is below"
+      }
+    },
+    "unit_mode": {
+      "options": {
+        "symbol": "Symbol (19.7 °C)",
+        "words": "Spelled out (19.7 degrees Celsius)",
+        "none": "No unit (19.7)"
       }
     }
   },
@@ -127,7 +135,7 @@
         },
         "comparison": {
           "name": "Comparison",
-          "description": "How the state is compared. Above and below only apply to numbers, e.g. battery below 20."
+          "description": "How the state is compared. Any takes every available entity, e.g. to read out a value. Above and below only apply to numbers."
         },
         "message_one": {
           "name": "Message for one match",
@@ -135,7 +143,7 @@
         },
         "message_many": {
           "name": "Message for multiple matches",
-          "description": "Placeholders: names and count in curly braces."
+          "description": "Placeholders in curly braces: names, values, list (name and value) and count."
         },
         "message_none": {
           "name": "Message for no match",
@@ -148,6 +156,10 @@
         "name_source": {
           "name": "Name source",
           "description": "Source of the names in the message."
+        },
+        "unit_mode": {
+          "name": "Unit",
+          "description": "How units are written in the values and list placeholders. Spelled out sounds more natural when spoken."
         },
         "tts_engine": {
           "name": "Text to speech engine",

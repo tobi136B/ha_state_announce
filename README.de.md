@@ -21,18 +21,20 @@ Manchmal reicht es nicht zu wissen, *ob* etwas an, offen oder erkannt ist. Man w
 > „2 Lichter sind noch an: Flur und Garage.“
 > „Person und Tier erkannt.“
 > „Batterie schwach: Haustür und Badsensor.“
+> „Im Bad hat es aktuell 19,7 Grad Celsius.“
 
 Der Satz geht dorthin, wo du ihn haben willst: als Benachrichtigung aufs Handy oder den Fernseher, als Sprache auf einen smarten Lautsprecher, auf Alexa oder jeden anderen Lautsprecher, über den Home Assistant sprechen kann. Ganz ohne Templates.
 
 ## Was geprüft werden kann
 
-Alles, was einen Zustand hat. Ein paar Ideen:
+Alles, was einen Zustand hat, und auf Wunsch wird der Wert gleich mit vorgelesen. Ein paar Ideen:
 
 - Lichter oder Schalter, die noch an sind
 - offene Fenster, Türen oder Rollläden
 - Personen, Fahrzeuge oder Tiere, die eine Kamera erkannt hat
 - wer zu Hause ist
 - Batterien unter einem bestimmten Stand
+- die aktuelle Temperatur, Spannung, Leistung oder jeden anderen Messwert
 - Geräte, die laufen oder ein Problem melden
 
 Die Entitäten wählst du einzeln aus oder lässt sie über Etage, Bereich, Gerät oder Label finden. Eine Auswahl wird bei jedem Ausführen neu ermittelt, später hinzugefügte Geräte sind also automatisch dabei.
@@ -72,7 +74,7 @@ Die Aktion **Zustand ansagen** in eine Automation oder ein Skript einfügen.
 | Geräteklasse | Filter für die Auswahl, z. B. Fenster, Bewegung oder Batterie. |
 | Entitätstyp | Filter für die Auswahl, z. B. Licht oder Schalter. |
 | Zustand | Gesuchter Zustand oder Zahlenwert. Standard `on`. |
-| Vergleich | ist gleich, ist nicht gleich, größer als, kleiner als. |
+| Vergleich | ist gleich, beliebig, ist nicht gleich, größer als, kleiner als. |
 
 Die Anzahl unter Auswahl ist die Gesamtzahl der Etage oder des Bereichs. Die Filter greifen erst beim Ausführen. Deaktivierte, ausgeblendete, Diagnose und Konfigurations Entitäten werden immer übersprungen.
 
@@ -89,9 +91,11 @@ In jeder Nachricht gibt es diese Platzhalter:
 | Platzhalter | Wird ersetzt durch |
 |---|---|
 | `{namen}` | die Namen, verbunden als `A`, `A und B` oder `A, B und C` |
+| `{werte}` | die aktuellen Werte, z. B. `19,7 °C` oder `19,7 °C und 21 °C` |
+| `{liste}` | Name und Wert zusammen, z. B. `Bad 19,7 °C und Küche 21 °C` |
 | `{anzahl}` | wie viele zutreffen |
 
-`{names}` und `{count}` gehen genauso. Das Verbindungswort richtet sich nach der Sprache von Home Assistant.
+Die englischen Platzhalter `{names}`, `{values}`, `{list}` und `{count}` gehen genauso. Das Verbindungswort richtet sich nach der Sprache von Home Assistant.
 
 Weil es eigene Nachrichten für einen und für mehrere Treffer gibt, stimmt die Grammatik immer, und du entscheidest selbst, ob die Anzahl mitgesagt wird:
 
@@ -103,6 +107,16 @@ Weil es eigene Nachrichten für einen und für mehrere Treffer gibt, stimmt die 
 
 Bei Sprachausgabe wird die Zahl als Wort gesprochen.
 
+### Werte vorlesen
+
+`{werte}` und `{liste}` enthalten den aktuellen Zustand jeder zutreffenden Entität:
+
+- Zahlen werden mit den Nachkommastellen gerundet, die in Home Assistant für die Entität eingestellt sind, und mit dem Dezimaltrenner deiner Sprache geschrieben.
+- Andere Zustände werden so übersetzt, wie sie im Dashboard stehen, z. B. wird ein Fensterkontakt zu „Geöffnet“.
+- Die Option **Einheit** legt fest, wie Einheiten geschrieben werden: als Symbol (`19,7 °C`), ausgeschrieben (`19,7 Grad Celsius`) oder gar nicht. Ausgeschrieben klingt auf einem Lautsprecher natürlicher.
+
+Um einfach nur einen Wert vorzulesen, stellst du **Vergleich** auf **beliebig**. Dann zählt jede erreichbare Entität als Treffer, egal welchen Zustand sie hat. Wann die Ansage kommt, entscheidet deine Automation, zum Beispiel wenn die Temperatur unter 20 °C fällt.
+
 ### Namen
 
 Die Option **Namensquelle** legt fest, was für jede Entität gesagt wird: ihr Alias, ihr Name oder ihr Name ohne Bereich. Mit Aliasen bekommst du am einfachsten kurze, natürliche Namen wie „Flur“ oder „Tier“. Du stellst sie pro Entität ein unter **Einstellungen > Geräte & Dienste > Entitäten > (Entität) > Einstellungen > Sprachassistenten > Aliase**.
@@ -112,6 +126,7 @@ Die Option **Namensquelle** legt fest, was für jede Entität gesagt wird: ihr A
 | Option | Beschreibung |
 |---|---|
 | Namensquelle | Alias (sonst Name), Name oder Name ohne Bereich |
+| Einheit | Symbol, ausgeschrieben oder ohne, für `{werte}` und `{liste}` |
 | Sprachausgabe Engine | Für Media Player Ziele. Leer: die erste vorhandene Engine |
 | Titel | Titel der Benachrichtigung, wenn das Ziel einen unterstützt |
 | Alexa Ausgabe | Normale Sprache oder Ansage mit Gong, nur Alexa Media Player |
@@ -138,6 +153,40 @@ data:
 ```
 
 Mit den Aliasen „Person“, „Fahrzeug“ und „Tier“ wird eine gleichzeitige Erkennung als „Person und Tier erkannt.“ angesagt.
+
+### Temperatur vorlesen
+
+```yaml
+action: state_announce.announce
+data:
+  entities:
+    - sensor.bad_temperatur
+  comparison: any
+  message_many: "Im {namen} hat es aktuell {werte}."
+  unit_mode: words
+  targets:
+    - media_player.bad_lautsprecher
+```
+
+Mit dem Alias „Bad“ sagt das „Im Bad hat es aktuell 19,7 Grad Celsius.“ Genauso geht es mit jedem anderen Messwert, z. B. `Die {namen} hat gerade {werte}.` für eine Steckdose.
+
+### Mehrere Messwerte auf einmal
+
+```yaml
+action: state_announce.announce
+data:
+  selection:
+    device_id: 0123456789abcdef
+  domains:
+    - sensor
+  comparison: any
+  message_many: "Aktuelle Werte: {liste}."
+  unit_mode: words
+  targets:
+    - notify.mobile_app_telefon
+```
+
+Ergebnis: „Aktuelle Werte: Spannung 233 Volt, Strom 5 Ampere und Leistung 1150 Watt.“
 
 ### Vergessene Lichter
 
@@ -212,6 +261,7 @@ Die Aktion kann ihr Ergebnis in eine Antwortvariable schreiben, etwa um den Satz
 
 ```yaml
 names: ["Flur", "Garage"]
+values: ["An", "An"]
 count: 2
 unavailable: []
 message: "2 Lichter sind noch an: Flur und Garage."

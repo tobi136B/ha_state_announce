@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- New placeholders `{values}` and `{list}` to read out the current value of each entity
+- Numbers use the display precision of the entity and the decimal separator of the language
+- Other states are translated as shown in the dashboard
+- New option Unit: symbol, spelled out or none
+- New comparison any, to read out values without a condition
+
 ## 0.3.0
 
 - Media players as targets, spoken via a text to speech engine
