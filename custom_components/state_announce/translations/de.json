@@ -161,6 +161,18 @@
           "name": "Einheit",
           "description": "Wie Einheiten im Platzhalter werte und liste geschrieben werden. Ausgeschrieben klingt bei Sprachausgabe natürlicher."
         },
+        "wait": {
+          "name": "Warten, bis fertig gesprochen",
+          "description": "Die Automation läuft erst weiter, wenn Lautsprecher und Alexa fertig gesprochen haben. Bei Alexa wird die Dauer aus der Textlänge geschätzt."
+        },
+        "wait_offset": {
+          "name": "Zusätzliche Wartezeit",
+          "description": "Wird zur erkannten oder geschätzten Dauer addiert. Positiv, wenn die Ansage noch abgeschnitten wird, negativ, wenn zu lange gewartet wird."
+        },
+        "wait_max": {
+          "name": "Maximale Wartezeit",
+          "description": "Spätestens nach dieser Zeit läuft die Automation weiter."
+        },
         "tts_engine": {
           "name": "Sprachausgabe Engine",
           "description": "Für Lautsprecher Ziele. Leer: die erste vorhandene Engine."

@@ -18,6 +18,13 @@ ATTR_DOMAINS: Final = "domains"
 ATTR_STATE: Final = "state"
 ATTR_COMPARISON: Final = "comparison"
 ATTR_UNIT_MODE: Final = "unit_mode"
+ATTR_WAIT: Final = "wait"
+ATTR_WAIT_OFFSET: Final = "wait_offset"
+ATTR_WAIT_MAX: Final = "wait_max"
+
+# Standardwerte fürs Warten auf das Ende der Sprachausgabe (Sekunden)
+DEFAULT_WAIT_OFFSET: Final = 0.0
+DEFAULT_WAIT_MAX: Final = 60.0
 ATTR_NAME_SOURCE: Final = "name_source"
 ATTR_MESSAGE_ONE: Final = "message_one"
 ATTR_MESSAGE_MANY: Final = "message_many"

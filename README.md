@@ -128,12 +128,25 @@ The **Name source** option decides what is said for each entity: its alias, its 
 | Name source | Alias (otherwise name), name, or name without area |
 | Unit | Symbol, spelled out or none, for `{values}` and `{list}` |
 | Text to speech engine | Used for media player targets. Empty: the first available engine |
+| Wait until finished speaking | On by default, see above |
+| Additional wait time | Seconds added to the detected or estimated duration, can be negative |
+| Maximum wait time | Upper limit, default 60 seconds |
 | Title | Notification title for targets that support one |
 | Alexa output | Plain speech or announcement with chime, Alexa Media Player only |
 | Report unavailable | Also mention entities that are unavailable |
 | Message for unavailable | Default `Not reachable: {names}.` |
 
 If one target fails, the others still get the message. The action reports the failed target afterwards.
+
+### Waiting until speech is finished
+
+By default the action only returns once the announcement has been spoken, so the next step of your automation doesn't talk over it or cut it off. No delays to guess.
+
+- **Media players** in Home Assistant report when they are playing. The action waits until playback has ended.
+- **Alexa** doesn't report when it has finished speaking. The action first checks whether the matching Alexa player switches to playing. If it doesn't, the duration is estimated from the length of the message, plus the chime for announcements.
+- **Notifications** (phone, TV, …) don't need any waiting.
+
+If the next step still starts too early, increase **Additional wait time** by a second or two. If it waits too long, use a negative value. **Maximum wait time** makes sure nothing ever hangs. How long the action actually waited is shown in the automation trace.
 
 ## Examples
 
@@ -266,6 +279,8 @@ count: 2
 unavailable: []
 message: "2 lights are still on: Hallway and Garage."
 sent: true
+waited: 0
+wait_method: null  # player, estimate or max_wait
 ```
 
 ## Development

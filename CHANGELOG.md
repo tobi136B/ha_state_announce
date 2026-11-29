@@ -7,6 +7,8 @@
 - Other states are translated as shown in the dashboard
 - New option Unit: symbol, spelled out or none
 - New comparison any, to read out values without a condition
+- Wait until finished speaking (on by default): media players are tracked by their state, Alexa is estimated from the text length
+- New options Additional wait time and Maximum wait time
 
 ## 0.3.0
 

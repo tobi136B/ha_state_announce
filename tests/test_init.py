@@ -14,7 +14,17 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.state_announce import speech
 from custom_components.state_announce.const import DOMAIN
+
+
+@pytest.fixture(autouse=True)
+def fast_speech(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Geschätzte Sprechdauer in Tests sehr kurz halten."""
+    monkeypatch.setattr(speech, "START_DELAY", 0.0)
+    monkeypatch.setattr(speech, "CHARS_PER_SECOND", 1000.0)
+    monkeypatch.setattr(speech, "CHIME_DURATION", 0.0)
+    monkeypatch.setattr(speech, "PLAYING_DETECT_TIMEOUT", 0.3)
 
 
 @pytest.fixture
@@ -261,3 +271,119 @@ async def test_translated_state_value(
     )
     assert response["values"] == ["Geöffnet"]
     assert response["message"] == "Bad Geöffnet"
+
+
+async def test_wait_for_speaker(hass: HomeAssistant, setup: list[ServiceCall]) -> None:
+    """Bei Lautsprechern wird bis zum Ende der Wiedergabe gewartet."""
+    hass.states.async_set("tts.engine", "unknown")
+    hass.states.async_set("media_player.kitchen", "idle")
+
+    async def _speak(call: ServiceCall) -> None:
+        hass.states.async_set("media_player.kitchen", "playing")
+        hass.loop.call_later(0.3, hass.states.async_set, "media_player.kitchen", "idle")
+
+    hass.services.async_register("tts", "speak", _speak)
+    response = await hass.services.async_call(
+        DOMAIN,
+        "announce",
+        {
+            "entities": ["binary_sensor.a"],
+            "message_many": "{namen}",
+            "targets": ["media_player.kitchen"],
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert response["wait_method"] == "player"
+    assert response["waited"] >= 0.3
+
+
+async def test_wait_alexa_estimate(
+    hass: HomeAssistant, setup: list[ServiceCall]
+) -> None:
+    """Ohne erkennbaren Player wird geschätzt, plus zusätzliche Wartezeit."""
+    response = await hass.services.async_call(
+        DOMAIN,
+        "announce",
+        {
+            "entities": ["binary_sensor.a"],
+            "message_many": "{namen}",
+            "targets": ["notify.alexa_media_alexa_kuche"],
+            "wait_offset": 0.5,
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert response["wait_method"] == "estimate"
+    assert response["waited"] >= 0.5
+
+
+async def test_wait_max_and_disabled(
+    hass: HomeAssistant, setup: list[ServiceCall]
+) -> None:
+    """Maximale Wartezeit greift, ohne Warten geht es sofort weiter."""
+    data = {
+        "entities": ["binary_sensor.a"],
+        "message_many": "{namen}",
+        "targets": ["notify.alexa_media_alexa_kuche"],
+        "wait_offset": 30,
+        "wait_max": 1,
+    }
+    response = await hass.services.async_call(
+        DOMAIN, "announce", data, blocking=True, return_response=True
+    )
+    assert response["wait_method"] == "max_wait"
+    assert response["waited"] < 2
+
+    response = await hass.services.async_call(
+        DOMAIN,
+        "announce",
+        {**data, "wait": False},
+        blocking=True,
+        return_response=True,
+    )
+    assert response["waited"] == 0
+    assert response["wait_method"] is None
+
+
+async def test_no_wait_for_phone(hass: HomeAssistant, setup: list[ServiceCall]) -> None:
+    """Benachrichtigungen aufs Handy brauchen kein Warten."""
+    response = await hass.services.async_call(
+        DOMAIN,
+        "announce",
+        {
+            "entities": ["binary_sensor.a"],
+            "message_many": "{namen}",
+            "targets": ["notify.mobile_app_iphone"],
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert response["wait_method"] is None
+
+
+async def test_player_keeps_playing(
+    hass: HomeAssistant, setup: list[ServiceCall], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spielt der Player danach weiter (z. B. Musik), hängt die Aktion nicht."""
+    monkeypatch.setattr(speech, "PLAYER_LIMIT_EXTRA", 0.5)
+    hass.states.async_set("tts.engine", "unknown")
+    hass.states.async_set("media_player.kitchen", "paused")
+
+    async def _speak(call: ServiceCall) -> None:
+        hass.states.async_set("media_player.kitchen", "playing")
+
+    hass.services.async_register("tts", "speak", _speak)
+    response = await hass.services.async_call(
+        DOMAIN,
+        "announce",
+        {
+            "entities": ["binary_sensor.a"],
+            "message_many": "{namen}",
+            "targets": ["media_player.kitchen"],
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert response["wait_method"] == "player"
+    assert response["waited"] < 2

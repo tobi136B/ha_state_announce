@@ -128,12 +128,25 @@ Die Option **Namensquelle** legt fest, was für jede Entität gesagt wird: ihr A
 | Namensquelle | Alias (sonst Name), Name oder Name ohne Bereich |
 | Einheit | Symbol, ausgeschrieben oder ohne, für `{werte}` und `{liste}` |
 | Sprachausgabe Engine | Für Media Player Ziele. Leer: die erste vorhandene Engine |
+| Warten, bis fertig gesprochen | Standardmäßig an, siehe oben |
+| Zusätzliche Wartezeit | Sekunden, die zur erkannten oder geschätzten Dauer addiert werden, auch negativ |
+| Maximale Wartezeit | Obergrenze, Standard 60 Sekunden |
 | Titel | Titel der Benachrichtigung, wenn das Ziel einen unterstützt |
 | Alexa Ausgabe | Normale Sprache oder Ansage mit Gong, nur Alexa Media Player |
 | Nicht erreichbare melden | Nicht erreichbare Entitäten zusätzlich nennen |
 | Nachricht bei nicht erreichbar | Standard `Nicht erreichbar: {namen}.` |
 
 Fällt ein Ziel aus, bekommen die anderen die Nachricht trotzdem. Die Aktion meldet danach das fehlerhafte Ziel.
+
+### Warten, bis fertig gesprochen ist
+
+Standardmäßig ist die Aktion erst fertig, wenn die Ansage gesprochen wurde. Der nächste Schritt deiner Automation redet also nicht dazwischen und schneidet nichts ab. Wartezeiten schätzen musst du nicht mehr.
+
+- **Media Player** in Home Assistant melden, wann sie spielen. Die Aktion wartet, bis die Wiedergabe zu Ende ist.
+- **Alexa** meldet nicht, wann sie fertig gesprochen hat. Die Aktion prüft zuerst, ob der passende Alexa Player auf „spielt“ wechselt. Wenn nicht, wird die Dauer aus der Länge der Nachricht geschätzt, bei Ansagen plus Gong.
+- **Benachrichtigungen** (Handy, Fernseher, …) brauchen kein Warten.
+
+Startet der nächste Schritt trotzdem zu früh, erhöhst du die **Zusätzliche Wartezeit** um ein bis zwei Sekunden. Wird zu lange gewartet, nimmst du einen negativen Wert. Die **Maximale Wartezeit** sorgt dafür, dass nie etwas hängen bleibt. Wie lange tatsächlich gewartet wurde, steht in der Ablaufverfolgung der Automation.
 
 ## Beispiele
 
@@ -266,6 +279,8 @@ count: 2
 unavailable: []
 message: "2 Lichter sind noch an: Flur und Garage."
 sent: true
+waited: 0
+wait_method: null  # player, estimate oder max_wait
 ```
 
 ## Entwicklung

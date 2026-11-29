@@ -161,6 +161,18 @@
           "name": "Unit",
           "description": "How units are written in the values and list placeholders. Spelled out sounds more natural when spoken."
         },
+        "wait": {
+          "name": "Wait until finished speaking",
+          "description": "The automation only continues once speakers and Alexa have finished speaking. For Alexa the duration is estimated from the text length."
+        },
+        "wait_offset": {
+          "name": "Additional wait time",
+          "description": "Added to the detected or estimated duration. Positive if the announcement still gets cut off, negative if it waits too long."
+        },
+        "wait_max": {
+          "name": "Maximum wait time",
+          "description": "The automation continues after this time at the latest."
+        },
         "tts_engine": {
           "name": "Text to speech engine",
           "description": "For speaker targets. Empty: the first available engine."

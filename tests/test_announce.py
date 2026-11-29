@@ -7,6 +7,7 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 
+from custom_components.state_announce import speech
 from custom_components.state_announce.announce import (
     AnnounceResult,
     build_message,
@@ -234,3 +235,11 @@ async def test_values_english(hass: HomeAssistant) -> None:
     )
     result = evaluate(hass, ["sensor.power"], "", "name", "any", "words")
     assert result.values == ["5.25 amps"]
+
+
+def test_estimate_duration() -> None:
+    """Längere Texte und der Gong verlängern die geschätzte Dauer."""
+    short = speech.estimate_duration("Hallo")
+    long = speech.estimate_duration("Hallo, das ist ein deutlich längerer Text.")
+    assert long > short
+    assert speech.estimate_duration("Hallo", chime=True) > short

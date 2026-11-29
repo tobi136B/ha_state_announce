@@ -48,9 +48,14 @@ from .const import (
     ATTR_TITLE,
     ATTR_TTS_ENGINE,
     ATTR_UNIT_MODE,
+    ATTR_WAIT,
+    ATTR_WAIT_MAX,
+    ATTR_WAIT_OFFSET,
     COMPARISON_EQUAL,
     COMPARISONS,
     DATA_BASE_DESCRIPTION,
+    DEFAULT_WAIT_MAX,
+    DEFAULT_WAIT_OFFSET,
     DOMAIN,
     MEDIA_PLAYER_DOMAIN,
     NAME_SOURCE_ALIAS,
@@ -59,6 +64,7 @@ from .const import (
     UNIT_MODES,
     UNIT_SYMBOL,
 )
+from .speech import SpeechWaiter
 from .targets import (
     build_target_options,
     resolve_targets,
@@ -100,6 +106,13 @@ SERVICE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_ALEXA_TYPE, default=ALEXA_TYPE_TTS): vol.In(ALEXA_TYPES),
         vol.Optional(ATTR_TTS_ENGINE): cv.entity_id,
         vol.Optional(ATTR_UNIT_MODE, default=UNIT_SYMBOL): vol.In(UNIT_MODES),
+        vol.Optional(ATTR_WAIT, default=True): cv.boolean,
+        vol.Optional(ATTR_WAIT_OFFSET, default=DEFAULT_WAIT_OFFSET): vol.All(
+            vol.Coerce(float), vol.Range(min=-30, max=120)
+        ),
+        vol.Optional(ATTR_WAIT_MAX, default=DEFAULT_WAIT_MAX): vol.All(
+            vol.Coerce(float), vol.Range(min=1, max=600)
+        ),
     }
 )
 
@@ -154,16 +167,38 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         )
 
         sent = False
+        waited = 0.0
+        wait_method = None
         if result.message and targets:
-            await send_to_targets(
+            waiter = SpeechWaiter(
                 hass,
                 targets,
                 result.message,
-                call.data.get(ATTR_TITLE),
                 call.data[ATTR_ALEXA_TYPE],
-                tts_engine,
+                call.data[ATTR_WAIT_OFFSET],
+                call.data[ATTR_WAIT_MAX],
             )
+            wait = call.data[ATTR_WAIT] and waiter.needed
+            if wait:
+                # Beobachtung vor dem Senden starten, damit nichts verloren geht
+                waiter.start()
+            try:
+                await send_to_targets(
+                    hass,
+                    targets,
+                    result.message,
+                    call.data.get(ATTR_TITLE),
+                    call.data[ATTR_ALEXA_TYPE],
+                    tts_engine,
+                )
+            except Exception:
+                waiter.stop()
+                raise
             sent = True
+            if wait:
+                # Erst weitermachen, wenn fertig gesprochen ist
+                waited = await waiter.wait()
+                wait_method = waiter.method
 
         if not call.return_response:
             return None
@@ -174,6 +209,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             "unavailable": result.unavailable,
             "message": result.message,
             "sent": sent,
+            "waited": waited,
+            "wait_method": wait_method,
         }
 
     hass.services.async_register(
